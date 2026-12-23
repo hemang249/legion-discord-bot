@@ -9,6 +9,10 @@ export function channelMessage(content) {
   };
 }
 
+export function getOption(interaction, name) {
+  return interaction.data.options?.find((option) => option.name === name)?.value;
+}
+
 export function isAdmin(interaction) {
   const permissions = BigInt(interaction.member?.permissions ?? '0');
   return (permissions & ADMINISTRATOR) === ADMINISTRATOR;
