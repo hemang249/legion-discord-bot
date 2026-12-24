@@ -70,15 +70,23 @@ Copy `.env.sample` to `.env` and fill in the values:
 | `PUBLIC_KEY` | Public key, used to verify that requests come from Discord |
 | `PORT` | Optional. Port the server listens on. Defaults to `3000` in code |
 
+
 ### Install
 
 ```
 npm install
 ```
 
+### Type-check and build
+
+```
+npm run typecheck    # type-check only
+npm run build        # compile src/ to dist/
+```
+
 ### Register commands
 
-Run this once, and again whenever a command's name or options change:
+Run this once, and again whenever a command's name or options change.
 
 ```
 npm run register
@@ -92,9 +100,10 @@ Development (restarts on file changes):
 npm run dev
 ```
 
-Plain Node:
+Production build:
 
 ```
+npm run build
 npm start
 ```
 
@@ -107,8 +116,8 @@ In the Discord developer portal, set the application's **Interactions Endpoint U
 The bot runs under [pm2](https://pm2.keymetrics.io/) using `ecosystem.config.cjs`. Logs go to `logs/`.
 
 ```
-npm ci --omit=dev
-npm run pm2:deploy    # start, or reload if already running
+npm ci                # full install: the build needs TypeScript (a devDependency)
+npm run pm2:deploy    # build, then start or reload the bot
 npm run pm2:status
 npm run pm2:logs
 npm run pm2:restart

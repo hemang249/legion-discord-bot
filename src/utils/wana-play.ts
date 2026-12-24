@@ -3,50 +3,62 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ButtonStyleTypes, MessageComponentTypes } from 'discord-interactions';
 
-const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+export type Choice = 'yes' | 'no';
+
+export interface Vote {
+  choice: Choice;
+  name: string;
+}
+
+export interface Poll {
+  game?: string;
+  when?: string;
+  createdBy: string;
+  createdAt: string;
+  votes: Record<string, Vote>;
+}
+
+// This file compiles to dist/utils/, and so does the source, so the data folder is two levels up.
+const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'wana-play.json');
 const MAX_NAMES_SHOWN = 20;
 
-export const YES = 'yes';
-export const NO = 'no';
+export const YES: Choice = 'yes';
+export const NO: Choice = 'no';
 
 // Serialises read-modify-write cycles so two clicks at once can't overwrite each other's vote.
-let queue = Promise.resolve();
-export function withPollLock(fn) {
+let queue: Promise<unknown> = Promise.resolve();
+export function withPollLock<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn);
   queue = run.catch(() => {});
   return run;
 }
 
-async function loadPolls() {
-  let raw;
+async function loadPolls(): Promise<Record<string, Poll>> {
+  let raw: string;
   try {
     raw = await readFile(DATA_FILE, 'utf8');
   } catch (err) {
-    if (err.code === 'ENOENT') return {};
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return {};
     throw err;
   }
 
   try {
-    return JSON.parse(raw)?.polls ?? {};
+    const parsed = JSON.parse(raw) as { polls?: Record<string, Poll> } | null;
+    return parsed?.polls ?? {};
   } catch (err) {
-    throw new Error(`${DATA_FILE} is not valid JSON: ${err.message}`);
+    throw new Error(`${DATA_FILE} is not valid JSON: ${(err as Error).message}`);
   }
 }
 
-async function savePolls(polls) {
+async function savePolls(polls: Record<string, Poll>): Promise<void> {
   await mkdir(DATA_DIR, { recursive: true });
   const tmpFile = `${DATA_FILE}.tmp`;
   await writeFile(tmpFile, JSON.stringify({ polls }, null, 2));
   await rename(tmpFile, DATA_FILE);
 }
 
-export async function getPoll(messageId) {
-  const polls = await loadPolls();
-  return polls[messageId] ?? null;
-}
-
-export async function createPoll(messageId, poll) {
+export async function createPoll(messageId: string, poll: Poll): Promise<void> {
   await withPollLock(async () => {
     const polls = await loadPolls();
     polls[messageId] = poll;
@@ -54,7 +66,12 @@ export async function createPoll(messageId, poll) {
   });
 }
 
-export function toggleVote(messageId, userId, name, choice) {
+export function toggleVote(
+  messageId: string,
+  userId: string,
+  name: string,
+  choice: Choice,
+): Promise<Poll | null> {
   return withPollLock(async () => {
     const polls = await loadPolls();
     const poll = polls[messageId];
@@ -72,7 +89,7 @@ export function toggleVote(messageId, userId, name, choice) {
   });
 }
 
-function formatNames(poll, choice) {
+function formatNames(poll: Poll, choice: Choice): string {
   const names = Object.values(poll.votes)
     .filter((vote) => vote.choice === choice)
     .map((vote) => vote.name);
@@ -83,11 +100,11 @@ function formatNames(poll, choice) {
   return extra > 0 ? `${shown} and ${extra} more` : shown;
 }
 
-function countVotes(poll, choice) {
+function countVotes(poll: Poll, choice: Choice): number {
   return Object.values(poll.votes).filter((vote) => vote.choice === choice).length;
 }
 
-export function renderPoll(poll) {
+export function renderPoll(poll: Poll): string {
   const question = poll.game ? `Wanna play **${poll.game}**? 🎮` : 'Wanna play? 🎮';
   return [
     question,
@@ -99,7 +116,7 @@ export function renderPoll(poll) {
   ].join('\n');
 }
 
-export function renderButtons() {
+export function renderButtons(): unknown[] {
   return [
     {
       type: MessageComponentTypes.ACTION_ROW,

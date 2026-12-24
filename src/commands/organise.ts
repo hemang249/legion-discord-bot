@@ -1,12 +1,13 @@
 import { DiscordRequest } from '../utils/discord.js';
 import { getPollDates } from '../utils/dates.js';
-import { channelMessage, getOption } from '../utils/interactions.js';
+import { channelMessage, getBooleanOption, getStringOption } from '../utils/interactions.js';
+import type { Command, Interaction } from '../types.js';
 
 const POLL_DAYS = 10;
 const POLL_DURATION_HOURS = 24;
 const POLL_LAYOUT_TYPE = 1;
 
-export const definition = {
+export const definition: Command['definition'] = {
   name: 'organise',
   description: 'Create a poll to pick a date from the next 10 days',
   type: 1,
@@ -29,9 +30,9 @@ export const definition = {
   contexts: [0],
 };
 
-export async function execute(interaction) {
-  const title = getOption(interaction, 'title');
-  const skipClonkDays = getOption(interaction, 'skipclonkdays') === true;
+export async function execute(interaction: Interaction) {
+  const title = getStringOption(interaction, 'title') ?? '';
+  const skipClonkDays = getBooleanOption(interaction, 'skipclonkdays') === true;
   const dates = getPollDates(POLL_DAYS, skipClonkDays);
 
   try {

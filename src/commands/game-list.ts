@@ -1,9 +1,10 @@
-import { loadGames } from '../utils/game-list.js';
+import { loadGames, type Game } from '../utils/game-list.js';
 import { channelMessage } from '../utils/interactions.js';
+import type { Command } from '../types.js';
 
 const DISCORD_MESSAGE_LIMIT = 2000;
 
-export const definition = {
+export const definition: Command['definition'] = {
   name: 'game-list',
   description: 'Show the server game list',
   type: 1,
@@ -11,7 +12,7 @@ export const definition = {
   contexts: [0],
 };
 
-function formatGame(game) {
+function formatGame(game: Game): string {
   const title = game.storeLink ? `[${game.name}](${game.storeLink})` : game.name;
   const addedBy = game.addedBy ? ` (added by ${game.addedBy})` : '';
   return `- ${title}${addedBy}`;
@@ -30,7 +31,7 @@ export async function execute() {
   // Discord caps messages at 2000 characters, so drop trailing entries that would overflow.
   let content = header + lines.join('\n');
   if (content.length > DISCORD_MESSAGE_LIMIT) {
-    const kept = [];
+    const kept: string[] = [];
     let length = header.length;
     for (const line of lines) {
       const suffix = `\n- ...and ${games.length - kept.length - 1} more`;

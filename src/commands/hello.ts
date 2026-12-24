@@ -1,6 +1,7 @@
 import { channelMessage } from '../utils/interactions.js';
+import type { Command } from '../types.js';
 
-export const definition = {
+export const definition: Command['definition'] = {
   name: 'hello',
   description: 'Say hello',
   type: 1,

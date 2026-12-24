@@ -3,17 +3,19 @@
   "private": true,
   "version": "1.0.0",
   "description": "Discord bot for my community server",
-  "main": "app.js",
+  "main": "dist/app.js",
   "type": "module",
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "start": "node app.js",
-    "register": "node scripts/register.js",
-    "dev": "nodemon app.js",
-    "pm2:start": "pm2 start ecosystem.config.cjs",
-    "pm2:deploy": "pm2 reload ecosystem.config.cjs --update-env || pm2 start ecosystem.config.cjs",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/app.js",
+    "register": "npm run build && node dist/scripts/register.js",
+    "dev": "tsx watch src/app.ts",
+    "pm2:start": "npm run build && pm2 start ecosystem.config.cjs",
+    "pm2:deploy": "npm run build && (pm2 reload ecosystem.config.cjs --update-env || pm2 start ecosystem.config.cjs)",
     "pm2:stop": "pm2 stop legion-bot",
     "pm2:restart": "pm2 restart legion-bot --update-env",
     "pm2:logs": "pm2 logs legion-bot",
@@ -28,6 +30,9 @@
     "pm2": "^7.1.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }

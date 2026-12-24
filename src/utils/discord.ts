@@ -1,15 +1,19 @@
 import 'dotenv/config';
+import type { CommandDefinition } from '../types.js';
 
-export async function DiscordRequest(endpoint, options) {
+export async function DiscordRequest(
+  endpoint: string,
+  options: { method?: string; body?: unknown },
+): Promise<Response> {
   const url = 'https://discord.com/api/v10/' + endpoint;
-  if (options.body) options.body = JSON.stringify(options.body);
   const res = await fetch(url, {
+    method: options.method,
     headers: {
       Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
       'Content-Type': 'application/json; charset=UTF-8',
       'User-Agent': 'DiscordBot (hello-bot, 1.0.0)',
     },
-    ...options,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   if (!res.ok) {
     // Read as text first: error bodies are not always JSON.
@@ -19,7 +23,7 @@ export async function DiscordRequest(endpoint, options) {
   return res;
 }
 
-export async function InstallGlobalCommands(appId, commands) {
+export async function InstallGlobalCommands(appId: string, commands: CommandDefinition[]): Promise<void> {
   const endpoint = `applications/${appId}/commands`;
 
   try {

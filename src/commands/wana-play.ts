@@ -1,6 +1,6 @@
 import { InteractionResponseType } from 'discord-interactions';
 import { DiscordRequest } from '../utils/discord.js';
-import { channelMessage, getOption, getUserName } from '../utils/interactions.js';
+import { channelMessage, getStringOption, getUserName } from '../utils/interactions.js';
 import {
   NO,
   YES,
@@ -8,11 +8,14 @@ import {
   renderButtons,
   renderPoll,
   toggleVote,
+  type Choice,
+  type Poll,
 } from '../utils/wana-play.js';
+import type { Command, Interaction, InteractionResponse } from '../types.js';
 
 const EPHEMERAL = 64;
 
-export const definition = {
+export const definition: Command['definition'] = {
   name: 'wana-play',
   description: 'Ask the server who wants to play, with Yes and No buttons',
   type: 1,
@@ -36,10 +39,10 @@ export const definition = {
   contexts: [0],
 };
 
-export async function execute(interaction) {
-  const game = getOption(interaction, 'game')?.trim() || undefined;
-  const when = getOption(interaction, 'when')?.trim() || undefined;
-  const poll = {
+export async function execute(interaction: Interaction) {
+  const game = getStringOption(interaction, 'game')?.trim() || undefined;
+  const when = getStringOption(interaction, 'when')?.trim() || undefined;
+  const poll: Poll = {
     game,
     when,
     createdBy: getUserName(interaction),
@@ -47,7 +50,7 @@ export async function execute(interaction) {
     votes: {},
   };
 
-  let message;
+  let message: { id: string };
   try {
     const res = await DiscordRequest(`channels/${interaction.channel_id}/messages`, {
       method: 'POST',
@@ -56,7 +59,7 @@ export async function execute(interaction) {
         components: renderButtons(),
       },
     });
-    message = await res.json();
+    message = (await res.json()) as { id: string };
   } catch (err) {
     console.error('failed to post wana-play poll', err);
     return channelMessage(
@@ -72,12 +75,13 @@ export async function execute(interaction) {
   };
 }
 
-export async function handleButton(interaction) {
-  const choice = interaction.data.custom_id === 'wana-play:yes' ? YES : NO;
+export async function handleButton(interaction: Interaction): Promise<InteractionResponse> {
+  const choice: Choice = interaction.data?.custom_id === 'wana-play:yes' ? YES : NO;
   const userId = interaction.member?.user?.id ?? interaction.user?.id;
+  const messageId = interaction.message?.id;
   const name = getUserName(interaction);
 
-  const poll = await toggleVote(interaction.message.id, userId, name, choice);
+  const poll = userId && messageId ? await toggleVote(messageId, userId, name, choice) : null;
 
   if (!poll) {
     return {

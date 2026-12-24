@@ -3,7 +3,7 @@ module.exports = {
   apps: [
     {
       name: 'legion-bot',
-      script: 'app.js',
+      script: 'dist/app.js',
       cwd: __dirname,
       instances: 1,
       exec_mode: 'fork',
