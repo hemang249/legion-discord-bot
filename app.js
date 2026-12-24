@@ -6,11 +6,20 @@ import {
   verifyKeyMiddleware,
 } from 'discord-interactions';
 import { commandsByName, componentHandlers } from './commands/index.js';
+import { ephemeralMessage, GENERIC_ERROR } from './utils/interactions.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), async function (req, res) {
+process.on('unhandledRejection', (reason) => {
+  console.error('unhandled rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaught exception:', err);
+});
+
+async function handleInteraction(req, res) {
   const { type, data } = req.body;
 
   if (type === InteractionType.PING) {
@@ -41,6 +50,25 @@ app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), async fun
 
   console.error('unknown interaction type', type);
   return res.status(400).json({ error: 'unknown interaction type' });
+}
+
+app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), async (req, res) => {
+  try {
+    await handleInteraction(req, res);
+  } catch (err) {
+    console.error(`interaction ${req.body?.data?.name ?? req.body?.data?.custom_id} failed:`, err);
+
+    if (!res.headersSent) {
+      res.send(ephemeralMessage(GENERIC_ERROR));
+    }
+  }
+});
+
+app.use((err, req, res, next) => {
+  console.error('request failed:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: 'internal error' });
+  }
 });
 
 app.listen(PORT, () => {

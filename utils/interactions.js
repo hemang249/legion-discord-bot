@@ -1,6 +1,7 @@
 import { InteractionResponseType } from 'discord-interactions';
 
 const ADMINISTRATOR = 0x8n;
+const EPHEMERAL_FLAG = 64;
 
 export function channelMessage(content) {
   return {
@@ -8,6 +9,16 @@ export function channelMessage(content) {
     data: { content },
   };
 }
+
+// Only the person who used the command sees this reply.
+export function ephemeralMessage(content) {
+  return {
+    type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+    data: { content, flags: EPHEMERAL_FLAG },
+  };
+}
+
+export const GENERIC_ERROR = 'Something went wrong while running this. Please try again in a moment.';
 
 export function getOption(interaction, name) {
   return interaction.data.options?.find((option) => option.name === name)?.value;

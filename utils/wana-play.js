@@ -19,12 +19,18 @@ export function withPollLock(fn) {
 }
 
 async function loadPolls() {
+  let raw;
   try {
-    const parsed = JSON.parse(await readFile(DATA_FILE, 'utf8'));
-    return parsed.polls ?? {};
+    raw = await readFile(DATA_FILE, 'utf8');
   } catch (err) {
     if (err.code === 'ENOENT') return {};
     throw err;
+  }
+
+  try {
+    return JSON.parse(raw)?.polls ?? {};
+  } catch (err) {
+    throw new Error(`${DATA_FILE} is not valid JSON: ${err.message}`);
   }
 }
 
