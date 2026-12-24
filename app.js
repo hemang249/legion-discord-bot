@@ -5,7 +5,7 @@ import {
   InteractionType,
   verifyKeyMiddleware,
 } from 'discord-interactions';
-import { commandsByName } from './commands/index.js';
+import { commandsByName, componentHandlers } from './commands/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,6 +26,17 @@ app.post('/interactions', verifyKeyMiddleware(process.env.PUBLIC_KEY), async fun
     }
 
     return res.send(await command.execute(req.body));
+  }
+
+  if (type === InteractionType.MESSAGE_COMPONENT) {
+    const handler = componentHandlers.find((h) => data.custom_id.startsWith(h.prefix));
+
+    if (!handler) {
+      console.error(`unknown component: ${data.custom_id}`);
+      return res.status(400).json({ error: 'unknown component' });
+    }
+
+    return res.send(await handler.handle(req.body));
   }
 
   console.error('unknown interaction type', type);
