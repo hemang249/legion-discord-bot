@@ -1,4 +1,4 @@
-import { findGameIndex, loadGames, saveGames } from '../utils/game-list.js';
+import { findGameIndex, updateGames } from '../utils/game-list.js';
 import { channelMessage, getOption } from '../utils/interactions.js';
 
 export const definition = {
@@ -25,15 +25,14 @@ export async function execute(interaction) {
     return channelMessage('Please provide a game name.');
   }
 
-  const games = await loadGames();
-  const index = findGameIndex(games, name);
+  return updateGames((games) => {
+    const index = findGameIndex(games, name);
 
-  if (index === -1) {
-    return channelMessage(`"${name}" is not in the game list.`);
-  }
+    if (index === -1) {
+      return channelMessage(`"${name}" is not in the game list.`);
+    }
 
-  const [removed] = games.splice(index, 1);
-  await saveGames(games);
-
-  return channelMessage(`Removed "${removed.name}" from the game list.`);
+    const [removed] = games.splice(index, 1);
+    return channelMessage(`Removed "${removed.name}" from the game list.`);
+  });
 }

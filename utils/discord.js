@@ -12,9 +12,9 @@ export async function DiscordRequest(endpoint, options) {
     ...options,
   });
   if (!res.ok) {
-    const data = await res.json();
-    console.log(res.status);
-    throw new Error(JSON.stringify(data));
+    // Read as text first: error bodies are not always JSON.
+    const body = await res.text().catch(() => '');
+    throw new Error(`Discord API ${res.status} on ${endpoint}: ${body}`);
   }
   return res;
 }

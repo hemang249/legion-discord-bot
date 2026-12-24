@@ -1,4 +1,4 @@
-import { findGameIndex, loadGames, saveGames } from '../utils/game-list.js';
+import { findGameIndex, updateGames } from '../utils/game-list.js';
 import { channelMessage, getOption, getUserName } from '../utils/interactions.js';
 
 export const definition = {
@@ -46,18 +46,14 @@ export async function execute(interaction) {
     return channelMessage('The store link must be a valid http or https URL.');
   }
 
-  const games = await loadGames();
+  const addedBy = getUserName(interaction);
 
-  if (findGameIndex(games, name) !== -1) {
-    return channelMessage(`"${name}" is already in the game list.`);
-  }
+  return updateGames((games) => {
+    if (findGameIndex(games, name) !== -1) {
+      return channelMessage(`"${name}" is already in the game list.`);
+    }
 
-  games.push({
-    name,
-    ...(storeLink && { storeLink }),
-    addedBy: getUserName(interaction),
+    games.push({ name, ...(storeLink && { storeLink }), addedBy });
+    return channelMessage(`Added "${name}" to the game list.`);
   });
-  await saveGames(games);
-
-  return channelMessage(`Added "${name}" to the game list.`);
 }
