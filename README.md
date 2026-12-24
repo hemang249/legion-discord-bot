@@ -1,5 +1,7 @@
 # Legion Discord Bot
 
+I built this small discord bot for my community server to make it easier for us to organise and plan gaming sessions. It also helps us keep track of games that we like to play. You can see the full list of commands the bot supports below. Since the bot is designed to be lightweight, it simply stores the data in a .json file instead of complicating things by introducing databases which seem like an overkill for this sort of solution.
+
 ## Commands
 
 ### `/hello`
@@ -48,3 +50,73 @@ Options:
 - `when` (optional): when to play. If left empty, the poll shows "TBD by poll later".
 
 Members can click a button to vote. Clicking the same button again removes the vote, and clicking the other button switches it. The poll shows who voted for each answer. Votes are stored in `data/wana-play.json`.
+
+## Running the bot
+
+### Requirements
+
+- Node.js 26 or newer
+- A Discord application with a bot user, its token, and its public key
+- A publicly reachable HTTPS URL for the interactions endpoint (Discord sends commands to it)
+
+### Configuration
+
+Copy `.env.sample` to `.env` and fill in the values:
+
+| Variable | Description |
+| --- | --- |
+| `APP_ID` | Application ID, used when registering commands |
+| `DISCORD_TOKEN` | Bot token |
+| `PUBLIC_KEY` | Public key, used to verify that requests come from Discord |
+| `PORT` | Optional. Port the server listens on. Defaults to `3000` in code |
+
+### Install
+
+```
+npm install
+```
+
+### Register commands
+
+Run this once, and again whenever a command's name or options change:
+
+```
+npm run register
+```
+
+### Run
+
+Development (restarts on file changes):
+
+```
+npm run dev
+```
+
+Plain Node:
+
+```
+npm start
+```
+
+### Interactions endpoint
+
+In the Discord developer portal, set the application's **Interactions Endpoint URL** to `https://<your-domain>/interactions`. The server exposes that route and rejects requests whose signature does not match `PUBLIC_KEY`.
+
+### Production with pm2
+
+The bot runs under [pm2](https://pm2.keymetrics.io/) using `ecosystem.config.cjs`. Logs go to `logs/`.
+
+```
+npm ci --omit=dev
+npm run pm2:deploy    # start, or reload if already running
+npm run pm2:status
+npm run pm2:logs
+npm run pm2:restart
+npm run pm2:stop
+```
+
+To start the bot on boot (Ubuntu/systemd), run `pm2 startup systemd`, then run the `sudo` command it prints, then `pm2 save`.
+
+### Data
+
+Game list and poll data are stored as JSON files in `data/`.
